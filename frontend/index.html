@@ -67,11 +67,10 @@
     const { useState, useEffect, useCallback, useRef } = React;
 
     // ===================== API =====================
-    // Chạy máy mình → backend local; chạy trên mạng → backend đã deploy.
-    // Khi deploy: thay <TEN-BACKEND> bằng tên service backend trên Render.
+    // Chạy máy mình → backend local; chạy trên mạng → backend đã deploy trên Render.
     const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
       ? "http://localhost:3001/api/v1"
-      : "https://<TEN-BACKEND>.onrender.com/api/v1";
+      : "https://cnweb-assignment8.onrender.com/api/v1";
     const TOKEN_KEY = "rbac_token";
     const getToken = () => sessionStorage.getItem(TOKEN_KEY);
     const setToken = (t) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY));
