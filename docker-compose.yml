@@ -1,0 +1,51 @@
+# Chạy toàn bộ hệ thống bằng Docker:   docker compose up -d --build
+#   Frontend : http://localhost:5500
+#   API      : http://localhost:3001/api/v1
+#   MongoDB  : mongodb://127.0.0.1:27017/it4409_rbac  (chỉ mở cho máy mình)
+# Dừng: docker compose down      Xóa luôn dữ liệu DB: docker compose down -v
+name: cnweb-rbac
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # JWT_SECRET, ACCESS_TOKEN_TTL lấy từ backend/.env (copy từ .env.example nếu chưa có)
+    env_file: ./backend/.env
+    environment:
+      PORT: 3001
+      MONGODB_URI: mongodb://mongo:27017/it4409_rbac # DB trong Docker, bỏ qua giá trị trong .env
+      CORS_ORIGINS: http://localhost:5500,http://127.0.0.1:5500
+    # Seed (chạy lại không tạo trùng) rồi khởi động API
+    command: ["sh", "-c", "node seed.js && exec node server.js"]
+    ports:
+      - "3001:3001"
+
+  frontend:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    ports:
+      - "5500:80"
+
+volumes:
+  mongo-data:

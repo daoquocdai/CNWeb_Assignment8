@@ -22,6 +22,7 @@
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .tabs { display: flex; gap: 6px; margin: 18px 0 12px; flex-wrap: wrap; }
     .toolbar, .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    td .actions { flex-wrap: nowrap; }
     .toolbar { margin-bottom: 12px; }
     .toolbar input { flex: 1; min-width: 200px; }
     .pagination { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
@@ -152,11 +153,15 @@
       );
     }
 
-    // Ô tìm kiếm có debounce 400ms
+    // Ô tìm kiếm có debounce 400ms. Chỉ báo khi từ khóa thật sự đổi: nếu gọi cả lúc mới mở trang,
+    // onSearch("") sẽ đưa về trang 1 và làm mất thao tác bấm "Sau" của người dùng.
     function SearchBar({ placeholder, onSearch }) {
       const [input, setInput] = useState("");
+      const lastSent = useRef("");
       useEffect(() => {
-        const timer = setTimeout(() => onSearch(input.trim()), 400);
+        const value = input.trim();
+        if (value === lastSent.current) return;
+        const timer = setTimeout(() => { lastSent.current = value; onSearch(value); }, 400);
         return () => clearTimeout(timer);
       }, [input]);
       return <input placeholder={placeholder} value={input} onChange={(e) => setInput(e.target.value)} />;
@@ -346,7 +351,7 @@
                         <td>{u.email}</td>
                         <td><Badges items={u.roles.map((r) => r.name)} /></td>
                         <td><span className={`badge ${u.status}`}>{u.status === "locked" ? "Đã khóa" : "Hoạt động"}</span></td>
-                        <td className="actions">
+                        <td><div className="actions">
                           {can(me, "users:update") && <button onClick={() => setEditing(u)}>Sửa</button>}
                           {can(me, "roles:assign") && can(me, "roles:read") && <button onClick={() => setAssigning(u)}>Vai trò</button>}
                           {can(me, "users:update") && (
@@ -355,7 +360,7 @@
                           {can(me, "users:delete") && (
                             <button className="danger" disabled={isSelf || busy} onClick={() => deleteUser(u)}>Xóa</button>
                           )}
-                        </td>
+                        </div></td>
                       </tr>
                     );
                   })}
@@ -577,10 +582,10 @@
                       <td><Badges items={r.permissions} /></td>
                       <td>{r.userCount}</td>
                       <td>{r.isSystem ? "Hệ thống" : "Tùy chỉnh"}</td>
-                      <td className="actions">
+                      <td><div className="actions">
                         {can(me, "roles:update") && <button onClick={() => setEditing(r)}>Sửa</button>}
                         {can(me, "roles:delete") && !r.isSystem && <button className="danger" onClick={() => deleteRole(r)}>Xóa</button>}
-                      </td>
+                      </div></td>
                     </tr>
                   ))}
                 </tbody>
